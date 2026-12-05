@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>프레시노트 (FreshNote) - 1인 식자재 사장님 전용 CRM & 발주 관리</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 커스텀 스크롤바 및 모바일 터치 최적화 */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f8fafc;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.05); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .gateway-pulse {
+            animation: pulse-ring 2s infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- 상단 앱 헤더 -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+            <!-- 로고 & 브랜드명 -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-leaf text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-slate-900 leading-none">프레시노트</h1>
+                    <p class="text-[11px] text-slate-500 font-medium mt-0.5">1인 식자재 장부·발주·무료문자</p>
+                </div>
+            </div>
+
+            <!-- 갤럭시 SMS 게이트웨이 연결 상태 뱃지 (핵심 무기) -->
+            <button onclick="switchTab('sms')" class="flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-full transition cursor-pointer">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span class="gateway-pulse absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                </span>
+                <span class="text-xs font-semibold text-emerald-800 hidden sm:inline">갤럭시 게이트웨이 연결됨</span>
+                <span class="text-xs font-bold text-emerald-700 bg-white px-1.5 py-0.5 rounded-md shadow-xs">문자 0원</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="max-w-5xl mx-auto px-4 pt-5 pb-24">
+
+        <!-- 상단 요약 대시보드 카드 (항상 노출) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                    <span>오늘 사입 품목</span>
+                    <i class="fa-solid fa-basket-shopping text-brand-600"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold text-slate-900" id="stat-total-items">4종</div>
+                <div class="text-[11px] text-brand-600 font-medium mt-1" id="stat-order-stores">3개 거래처 주문 완료</div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                    <span>미발주 거래처</span>
+                    <i class="fa-solid fa-clock text-amber-500"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold text-amber-600" id="stat-unordered-stores">2곳</div>
+                <div class="text-[11px] text-slate-500 mt-1">밤 10시 자동 리마인드 대기</div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                    <span>총 미수금 (외상)</span>
+                    <i class="fa-solid fa-won-sign text-rose-500"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold text-rose-600" id="stat-total-unpaid">1,485,000원</div>
+                <div class="text-[11px] text-slate-500 mt-1">월말 정산 예정 3곳</div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                    <span>이번 달 절약 문자비</span>
+                    <i class="fa-solid fa-mobile-screen-button text-indigo-500"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold text-indigo-600" id="stat-saved-cost">14,200원</div>
+                <div class="text-[11px] text-slate-500 mt-1">내 폰 무료 발송 <span id="stat-sms-count">284</span>건</div>
+            </div>
+        </div>
+
+        <!-- 데스크탑 상단 네비게이션 탭 -->
+        <nav class="hidden sm:flex bg-slate-200/70 p-1.5 rounded-2xl mb-6 gap-1">
+            <button onclick="switchTab('orders')" id="tab-btn-orders" class="tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-brand-700 shadow-xs">
+                <i class="fa-solid fa-clipboard-list"></i> 오늘 사입·발주 집계
+            </button>
+            <button onclick="switchTab('stores')" id="tab-btn-stores" class="tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-store"></i> 거래처·단가·미수금 장부
+            </button>
+            <button onclick="switchTab('client-link')" id="tab-btn-client-link" class="tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-link"></i> 식당용 10초 주문서 (미리보기)
+            </button>
+            <button onclick="switchTab('sms')" id="tab-btn-sms" class="tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-comment-sms"></i> 무료 문자 게이트웨이
+            </button>
+        </nav>
+
+        <!-- ==================== 탭 1: 오늘 사입·발주 집계 ==================== -->
+        <section id="view-orders" class="tab-view space-y-5">
+            <!-- 새벽 시장 사입 총괄 리스트 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-100 text-brand-800 mb-1">새벽 시장 사입용</span>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">품목별 총 발주 집계표</h2>
+                        <p class="text-xs text-slate-500">거래처들이 모바일 링크로 주문한 수량이 실시간 합산됩니다.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="copyMarketList()" class="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-regular fa-copy"></i> 사입 메모 복사
+                        </button>
+                        <button onclick="switchTab('client-link')" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-plus"></i> 주문 직접/테스트 입력
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 집계 테이블/카드 리스트 -->
+                <div class="p-4 sm:p-5">
+                    <div id="aggregated-items-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- JS로 동적 렌더링 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 거래처별 상세 주문 및 배송 완료 처리 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">거래처별 주문 및 배송 현황</h2>
+                        <p class="text-xs text-slate-500">'배송완료 & 명세서 발송'을 누르면 미수금 합산 후 문자가 무료 발송됩니다.</p>
+                    </div>
+                </div>
+                <div id="store-orders-list" class="divide-y divide-slate-100">
+                    <!-- JS로 동적 렌더링 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 탭 2: 거래처·단가·미수금 장부 ==================== -->
+        <section id="view-stores" class="tab-view hidden space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">단골 거래처 맞춤 단가 & 미수금 장부</h2>
+                    <p class="text-xs text-slate-500">거래처마다 다른 공급 단가와 현장 특이사항(비밀번호 등)을 관리합니다.</p>
+                </div>
+                <button onclick="openAddStoreModal()" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-bold shadow-xs transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-store"></i> 새 거래처 등록
+                </button>
+            </div>
+
+            <!-- 거래처 카드 리스트 -->
+            <div id="stores-crm-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- JS로 동적 렌더링 -->
+            </div>
+        </section>
+
+        <!-- ==================== 탭 3: 식당용 10초 모바일 주문서 (무설치 웹) ==================== -->
+        <section id="view-client-link" class="tab-view hidden">
+            <div class="max-w-md mx-auto">
+                <!-- 사장님 안내 배너 -->
+                <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 mb-4 flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid fa-mobile-screen text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-indigo-950">식당 사장님 화면 미리보기 (앱 설치 X)</h3>
+                        <p class="text-xs text-indigo-800 mt-1 leading-relaxed">
+                            식당 사장님께 카톡으로 링크만 보내면 아래 화면이 열립니다. 직접 수량을 넣고 <strong>[주문 전송하기]</strong>를 눌러보세요! 첫 화면 사입 집계에 즉시 반영됩니다.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 스마트폰 목업 프레임 -->
+                <div class="bg-white rounded-3xl border-4 border-slate-800 shadow-xl overflow-hidden">
+                    <!-- 폰 상단 노치 바 -->
+                    <div class="bg-slate-800 text-white px-5 py-2 text-[11px] flex justify-between items-center">
+                        <span>오후 9:42</span>
+                        <span class="font-semibold text-emerald-400">🔒 보안 주문 링크</span>
+                        <span><i class="fa-solid fa-wifi"></i> <i class="fa-solid fa-battery-full ml-1"></i></span>
+                    </div>
+
+                    <!-- 식당 주문서 헤더 -->
+                    <div class="bg-brand-600 text-white p-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs bg-brand-700 px-2.5 py-1 rounded-full font-medium">내일 새벽 배송 발주서</span>
+                            <button onclick="copyOrderLink()" class="text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                <i class="fa-solid fa-share-nodes mr-1"></i>링크 복사
+                            </button>
+                        </div>
+                        <label class="block text-xs text-brand-100 mb-1">주문하실 식당 선택 (거래처별 단가 자동적용)</label>
+                        <select id="client-store-select" onchange="renderClientOrderItems()" class="w-full bg-white text-slate-900 font-bold text-base rounded-xl px-3.5 py-2.5 focus:outline-none shadow-xs">
+                            <!-- JS로 거래처 옵션 채움 -->
+                        </select>
+                    </div>
+
+                    <!-- 품목 수량 선택 리스트 -->
+                    <div class="p-4 space-y-3 bg-slate-50 max-h-[380px] overflow-y-auto" id="client-order-items">
+                        <!-- JS로 거래처 맞춤 단가 품목 렌더링 -->
+                    </div>
+
+                    <!-- 요청사항 입력 & 주문 완료 버튼 -->
+                    <div class="p-4 bg-white border-t border-slate-200 space-y-3">
+                        <input type="text" id="client-order-memo" placeholder="요청사항 (예: 콩나물은 제일 싱싱한 걸로 주세요)" class="w-full text-xs border border-slate-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-brand-500">
+                        
+                        <div class="flex items-center justify-between pt-1">
+                            <div>
+                                <span class="text-xs text-slate-500 block">예상 주문 합계</span>
+                                <span class="text-lg font-extrabold text-slate-900" id="client-order-total">0원</span>
+                            </div>
+                            <button onclick="submitClientOrder()" class="px-6 py-3 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-sm rounded-xl shadow-md transition cursor-pointer">
+                                주문 전송하기 <i class="fa-solid fa-paper-plane ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 탭 4: 스마트폰 무료 문자 게이트웨이 ==================== -->
+        <section id="view-sms" class="tab-view hidden space-y-5">
+            <!-- 게이트웨이 상태 & 발송비 절약 배너 -->
+            <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 px-3 py-1 rounded-full text-xs font-bold mb-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Android SmsManager API 연동 활성
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-bold">사장님 갤럭시 폰으로 문자비 0원 발송</h2>
+                        <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                            별도 알림톡 충전이나 복잡한 발신번호 서류 등록 없이, 연결된 스마트폰 무제한 요금제로 자동 발송됩니다.
+                        </p>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-xs rounded-xl p-3.5 border border-white/10 shrink-0 text-right">
+                        <div class="text-xs text-slate-300">오늘 통신사 일일 한도</div>
+                        <div class="text-lg font-bold text-emerald-400 mt-0.5"><span id="gateway-today-sent">12</span> / 150건</div>
+                        <div class="text-[11px] text-slate-400">스팸 차단 안전 구간</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- [신규 추가] 실제 Traccar / SMS Gateway API 연동 설정 카드 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-slate-900 text-base">갤럭시 SMS 게이트웨이 API 실전 연동 설정</h3>
+                            <span id="gateway-mode-badge" class="px-2 py-0.5 bg-slate-100 text-slate-600 text-[11px] font-bold rounded-md">시뮬레이션 모드</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">갤럭시 폰에 <strong>Traccar SMS Gateway</strong> 앱 설치 후 표시되는 URL과 토큰을 입력하면 실제 문자가 발송됩니다.</p>
+                    </div>
+                    <button onclick="testGatewayConnection()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-paper-plane mr-1"></i> 내 폰으로 테스트 발송
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">게이트웨이 Server URL</label>
+                        <input type="url" id="gw-server-url" placeholder="예: https://www.traccar.org/sms 또는 http://192.168.0.10:8082" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">기기 인증 토큰 (API Key / Token)</label>
+                        <input type="password" id="gw-api-token" placeholder="앱 화면에 표시된 긴 영문/숫자 토큰 붙여넣기" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-brand-500">
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <div class="flex items-center gap-2">
+                        <input type="tel" id="gw-test-phone" placeholder="테스트 수신 번호 (예: 010-1234-5678)" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs w-56 focus:outline-none focus:border-brand-500">
+                        <span class="text-[11px] text-slate-400">브라우저 로컬에 안전하게 저장됨</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="clearGatewayConfig()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl transition cursor-pointer">초기화</button>
+                        <button onclick="saveGatewayConfig()" class="px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl shadow-2xs transition cursor-pointer">
+                            <i class="fa-solid fa-link mr-1"></i> 게이트웨이 연동 저장
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 자동화 규칙 설정 카드 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 규칙 1: 미발주 리마인드 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-lg text-xs font-bold">자동 스케줄 발송</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer" onchange="showToast('발주 마감 리마인드 설정이 변경되었습니다.')">
+                                <div class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-600"></div>
+                            </label>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base">밤 10:00 미발주 거래처 마감 안내</h3>
+                        <p class="text-xs text-slate-500 mt-1">오늘 아직 주문을 넣지 않은 식당에만 모바일 주문 링크를 자동으로 보냅니다.</p>
+                        <div class="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
+                            "[프레시노트] {거래처명} 사장님! 내일 새벽 배송 발주 마감 1시간 전입니다. 아래 링크로 필요한 품목 체크해주세요 👉 freshnote.kr/o/store"
+                        </div>
+                    </div>
+                    <button onclick="sendBulkRemindNow()" class="mt-4 w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl transition cursor-pointer">
+                        <i class="fa-solid fa-paper-plane mr-1"></i> 지금 미발주 거래처에 즉시 테스트 발송
+                    </button>
+                </div>
+
+                <!-- 규칙 2: 배송 완료 & 미수금 안내 -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-2.5 py-1 bg-brand-100 text-brand-800 rounded-lg text-xs font-bold">배송완료 트리거</span>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" checked class="sr-only peer" onchange="showToast('거래명세서 자동 발송 설정이 변경되었습니다.')">
+                                <div class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand-600"></div>
+                            </label>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base">배송 완료 시 거래명세서 & 미수금 알림</h3>
+                        <p class="text-xs text-slate-500 mt-1">새벽 배송 후 [배송완료] 버튼을 누르면 오늘 납품 내역과 누적 미수금이 자동 발송됩니다.</p>
+                        <div class="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
+                            "[납품완료] {거래처명} 오늘 납품액 {오늘금액}원 배송 완료되었습니다. (누적 미수금: {총미수금}원) 항상 감사합니다!"
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center text-xs text-slate-400 font-medium py-2">
+                        '오늘 사입·발주 집계' 탭에서 배송완료 시 자동 실행됨
+                    </div>
+                </div>
+            </div>
+
+            <!-- 실시간 게이트웨이 발송 로그 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-sm text-slate-900">갤럭시 게이트웨이 실시간 발송 내역</h3>
+                    <span class="text-xs text-emerald-600 font-semibold">전송 성공률 100%</span>
+                </div>
+                <div id="sms-logs-list" class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                    <!-- JS로 발송 로그 렌더링 -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 모바일 하단 고정 탭 네비게이션 -->
+    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex justify-around py-2 px-1 shadow-lg">
+        <button onclick="switchTab('orders')" id="mob-btn-orders" class="mob-btn flex flex-col items-center justify-center w-full py-1 text-brand-600 font-bold">
+            <i class="fa-solid fa-clipboard-list text-lg mb-0.5"></i>
+            <span class="text-[10px]">사입집계</span>
+        </button>
+        <button onclick="switchTab('stores')" id="mob-btn-stores" class="mob-btn flex flex-col items-center justify-center w-full py-1 text-slate-500 font-medium">
+            <i class="fa-solid fa-store text-lg mb-0.5"></i>
+            <span class="text-[10px]">거래처장부</span>
+        </button>
+        <button onclick="switchTab('client-link')" id="mob-btn-client-link" class="mob-btn flex flex-col items-center justify-center w-full py-1 text-slate-500 font-medium">
+            <i class="fa-solid fa-link text-lg mb-0.5"></i>
+            <span class="text-[10px]">10초주문서</span>
+        </button>
+        <button onclick="switchTab('sms')" id="mob-btn-sms" class="mob-btn flex flex-col items-center justify-center w-full py-1 text-slate-500 font-medium">
+            <i class="fa-solid fa-comment-sms text-lg mb-0.5"></i>
+            <span class="text-[10px]">무료문자</span>
+        </button>
+    </nav>
+
+    <!-- 새 거래처 등록 모달 -->
+    <div id="add-store-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">새 단골 거래처 등록</h3>
+                <button onclick="closeAddStoreModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">거래처(식당)명 *</label>
+                    <input type="text" id="new-store-name" placeholder="예: 할매순대국 본점" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">사장님 연락처 *</label>
+                        <input type="tel" id="new-store-phone" placeholder="010-1234-5678" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">결제 방식</label>
+                        <select id="new-store-payment" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-brand-500 bg-white">
+                            <option value="월말결제">월말결제 (외상)</option>
+                            <option value="주간결제">매주 금요일 결제</option>
+                            <option value="선입금">선입금</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">단가 등급 설정</label>
+                    <select id="new-store-tier" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500 bg-white">
+                        <option value="standard">일반 도매 단가 (기본)</option>
+                        <option value="vip">대량/우수 단골 우대 단가 (-5% 할인)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">배송 특이사항 (비밀번호, 위치 등)</label>
+                    <input type="text" id="new-store-note" placeholder="예: 뒷문 비번 1234*, 오전 7시 전 냉장고 적재" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500">
+                </div>
+            </div>
+            <div class="mt-6 flex gap-2">
+                <button onclick="closeAddStoreModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition cursor-pointer">취소</button>
+                <button onclick="saveNewStore()" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm rounded-xl transition cursor-pointer">거래처 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 미수금 입금 확인 모달 -->
+    <div id="settle-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <h3 class="text-lg font-bold text-slate-900 mb-1" id="settle-store-title">미수금 입금 처리</h3>
+            <p class="text-xs text-slate-500 mb-4">입금 확인된 금액만큼 외상 장부에서 차감됩니다.</p>
+            <div class="bg-slate-50 p-3 rounded-xl mb-3 flex justify-between items-center">
+                <span class="text-xs text-slate-600">현재 미수금 잔액</span>
+                <span class="font-bold text-rose-600" id="settle-current-unpaid">0원</span>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">입금액 입력 (원)</label>
+                <input type="number" id="settle-amount-input" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-bold focus:outline-none focus:border-brand-500">
+            </div>
+            <div class="mt-5 flex gap-2">
+                <button onclick="closeSettleModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl cursor-pointer">닫기</button>
+                <button onclick="confirmSettle()" class="flex-1 py-2.5 bg-brand-600 text-white font-bold text-sm rounded-xl cursor-pointer">입금 확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 커스텀 토스트 알림창 (alert 대체) -->
+    <div id="toast-container" class="fixed bottom-20 sm:bottom-6 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // ==========================================
+        // 1. 초기 샘플 데이터 (1인 식자재 사업자 실전 데이터)
+        // ==========================================
+        const baseProducts = [
+            { id: 'p1', name: '깐양파 (15kg/망)', basePrice: 14000, unit: '망' },
+            { id: 'p2', name: '흙대파 (1단/특)', basePrice: 3500, unit: '단' },
+            { id: 'p3', name: '국산 콩나물 (5kg/박스)', basePrice: 8500, unit: '박스' },
+            { id: 'p4', name: '청양고추 (10kg/박스)', basePrice: 38000, unit: '박스' },
+            { id: 'p5', name: '무 (20kg/박스)', basePrice: 16000, unit: '박스' },
+            { id: 'p6', name: '식용유 (18L/말통)', basePrice: 42000, unit: '통' }
+        ];
+
+        let stores = [
+            { id: 's1', name: '대박순대국 본점', phone: '010-2345-6789', payment: '월말결제', tier: 'vip', unpaid: 685000, note: '뒷문 비번 4820*, 오전 6시 반 전 주방 안쪽 적재' },
+            { id: 's2', name: '홍콩반점 시청점', phone: '010-3456-7890', payment: '월말결제', tier: 'standard', unpaid: 520000, note: '주차장 입구 셔터 옆 보관함, 대파 상태 민감함' },
+            { id: 's3', name: '김밥천국 중앙점', phone: '010-4567-8901', payment: '주간결제', tier: 'standard', unpaid: 280000, note: '매주 금요일 오후 정산, 현관 앞 비치' },
+            { id: 's4', name: '청진동해장국', phone: '010-5678-9012', payment: '월말결제', tier: 'vip', unpaid: 0, note: '오전 7시 이후 문 열림, 사장님께 도착 문자 필수' },
+            { id: 's5', name: '엄마손백반', phone: '010-6789-0123', payment: '선입금', tier: 'standard', unpaid: 0, note: '1층 계단 아래 파란 바구니에 넣어주세요' }
+        ];
+
+        let todayOrders = [
+            {
+                id: 'o1',
+                storeId: 's1',
+                items: { p1: 4, p2: 8, p3: 2 },
+                memo: '양파는 중간 크기로 부탁해요',
+                status: 'pending',
+                orderedAt: '오후 8:15'
+            },
+            {
+                id: 'o2',
+                storeId: 's2',
+                items: { p1: 3, p2: 7, p4: 1 },
+                memo: '',
+                status: 'pending',
+                orderedAt: '오후 9:02'
+            },
+            {
+                id: 'o3',
+                storeId: 's3',
+                items: { p1: 2, p3: 3, p6: 1 },
+                memo: '식용유 1통 꼭 챙겨주세요',
+                status: 'delivered',
+                orderedAt: '오후 9:30'
+            }
+        ];
+
+        let smsLogs = [
+            { time: '21:30', storeName: '김밥천국 중앙점', phone: '010-4567-8901', type: '주문접수확인', msg: '[프레시노트] 김밥천국 중앙점 내일 새벽 배송 주문(깐양파 2망 외 2건)이 정상 접수되었습니다.', statusLabel: '0원 발송성공' },
+            { time: '21:02', storeName: '홍콩반점 시청점', phone: '010-3456-7890', type: '주문접수확인', msg: '[프레시노트] 홍콩반점 시청점 내일 새벽 배송 주문(깐양파 3망 외 2건)이 정상 접수되었습니다.', statusLabel: '0원 발송성공' }
+        ];
+
+        let smsTotalCount = 284;
+        let gatewayTodaySent = 12;
+        let currentSettleStoreId = null;
+
+        // ==========================================
+        // 2. 유틸리티 & 단가 계산 함수
+        // ==========================================
+        function formatWon(num) {
+            return num.toLocaleString('ko-KR') + '원';
+        }
+
+        function getStoreProductPrice(store, product) {
+            if (store && store.tier === 'vip') {
+                return Math.round((product.basePrice * 0.95) / 100) * 100;
+            }
+            return product.basePrice;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'sms' ? 'bg-slate-900 text-white border-emerald-500' : 'bg-slate-800 text-white border-slate-700';
+            const iconHtml = type === 'sms'
+                ? '<i class="fa-solid fa-mobile-screen-button text-emerald-400"></i>'
+                : '<i class="fa-solid fa-circle-check text-brand-400"></i>';
+
+            toast.className = `${bgClass} border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto max-w-sm`;
+            toast.innerHTML = `${iconHtml}<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==========================================
+        // 3. 탭 네비게이션 및 상단 대시보드 갱신
+        // ==========================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            const targetView = document.getElementById(`view-${tabName}`);
+            if (targetView) targetView.classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-2 cursor-pointer';
+            });
+            const activeTabBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (activeTabBtn) {
+                activeTabBtn.className = 'tab-btn flex-1 py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-white text-brand-700 shadow-xs cursor-pointer';
+            }
+
+            document.querySelectorAll('.mob-btn').forEach(btn => {
+                btn.className = 'mob-btn flex flex-col items-center justify-center w-full py-1 text-slate-500 font-medium';
+            });
+            const activeMobBtn = document.getElementById(`mob-btn-${tabName}`);
+            if (activeMobBtn) {
+                activeMobBtn.className = 'mob-btn flex flex-col items-center justify-center w-full py-1 text-brand-600 font-bold';
+            }
+
+            if (tabName === 'orders') renderOrdersTab();
+            if (tabName === 'stores') renderStoresTab();
+            if (tabName === 'client-link') initClientOrderView();
+            if (tabName === 'sms') {
+                loadGatewayConfigUI();
+                renderSmsLogs();
+            }
+        }
+
+        function updateDashboardStats() {
+            const agg = {};
+            todayOrders.forEach(order => {
+                Object.entries(order.items).forEach(([pid, qty]) => {
+                    if (qty > 0) agg[pid] = (agg[pid] || 0) + qty;
+                });
+            });
+            document.getElementById('stat-total-items').textContent = `${Object.keys(agg).length}종`;
+            document.getElementById('stat-order-stores').textContent = `${todayOrders.length}개 거래처 주문 완료`;
+
+            const orderedStoreIds = new Set(todayOrders.map(o => o.storeId));
+            const unorderedCount = stores.filter(s => !orderedStoreIds.has(s.id)).length;
+            document.getElementById('stat-unordered-stores').textContent = `${unorderedCount}곳`;
+
+            const totalUnpaid = stores.reduce((sum, s) => sum + s.unpaid, 0);
+            const unpaidStoresCount = stores.filter(s => s.unpaid > 0).length;
+            document.getElementById('stat-total-unpaid').textContent = formatWon(totalUnpaid);
+            document.getElementById('stat-total-unpaid').nextElementSibling.textContent = `미수금 보유 ${unpaidStoresCount}곳`;
+
+            document.getElementById('stat-sms-count').textContent = smsTotalCount;
+            document.getElementById('stat-saved-cost').textContent = formatWon(smsTotalCount * 50);
+            document.getElementById('gateway-today-sent').textContent = gatewayTodaySent;
+        }
+
+        // ==========================================
+        // 4. 탭 1: 오늘 사입·발주 집계 렌더링 및 액션
+        // ==========================================
+        function renderOrdersTab() {
+            const aggContainer = document.getElementById('aggregated-items-list');
+            const aggMap = {};
+
+            todayOrders.forEach(order => {
+                const store = stores.find(s => s.id === order.storeId);
+                Object.entries(order.items).forEach(([pid, qty]) => {
+                    if (qty > 0) {
+                        if (!aggMap[pid]) aggMap[pid] = { totalQty: 0, breakdown: [] };
+                        aggMap[pid].totalQty += qty;
+                        aggMap[pid].breakdown.push(`${store ? store.name : '거래처'}(${qty})`);
+                    }
+                });
+            });
+
+            const aggEntries = Object.entries(aggMap);
+            if (aggEntries.length === 0) {
+                aggContainer.innerHTML = `<div class="col-span-2 text-center py-8 text-sm text-slate-400">아직 오늘 접수된 주문이 없습니다.</div>`;
+            } else {
+                aggContainer.innerHTML = aggEntries.map(([pid, data]) => {
+                    const product = baseProducts.find(p => p.id === pid);
+                    if (!product) return '';
+                    return `
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                            <div>
+                                <div class="font-bold text-sm text-slate-900">${product.name}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">${data.breakdown.join(', ')}</div>
+                            </div>
+                            <div class="text-right shrink-0 ml-3">
+                                <span class="text-lg font-extrabold text-brand-700">${data.totalQty}${product.unit}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const listContainer = document.getElementById('store-orders-list');
+            listContainer.innerHTML = todayOrders.map(order => {
+                const store = stores.find(s => s.id === order.storeId);
+                if (!store) return '';
+
+                let orderTotal = 0;
+                const itemTexts = [];
+                Object.entries(order.items).forEach(([pid, qty]) => {
+                    if (qty > 0) {
+                        const product = baseProducts.find(p => p.id === pid);
+                        if (product) {
+                            const price = getStoreProductPrice(store, product);
+                            orderTotal += price * qty;
+                            itemTexts.push(`${product.name.split(' ')[0]} ${qty}${product.unit}`);
+                        }
+                    }
+                });
+
+                const isDelivered = order.status === 'delivered';
+                return `
+                    <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isDelivered ? 'bg-slate-50/60' : 'bg-white'}">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm sm:text-base text-slate-900">${store.name}</span>
+                                <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${isDelivered ? 'bg-slate-200 text-slate-600' : 'bg-amber-100 text-amber-800'}">
+                                    ${isDelivered ? '배송완료' : '사입·배송대기'}
+                                </span>
+                                <span class="text-[11px] text-slate-400">${order.orderedAt} 주문</span>
+                            </div>
+                            <div class="text-xs sm:text-sm text-slate-700 font-medium">${itemTexts.join(' · ')}</div>
+                            ${order.memo ? `<div class="text-xs text-indigo-600 bg-indigo-50 inline-block px-2 py-0.5 rounded-md"><i class="fa-regular fa-comment-dots mr-1"></i>${order.memo}</div>` : ''}
+                        </div>
+                        <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                            <div class="text-left sm:text-right">
+                                <div class="text-[11px] text-slate-400">납품 합계</div>
+                                <div class="font-bold text-sm sm:text-base text-slate-900">${formatWon(orderTotal)}</div>
+                            </div>
+                            ${isDelivered
+                                ? `<span class="px-3 py-2 bg-slate-100 text-slate-500 text-xs font-bold rounded-xl"><i class="fa-solid fa-check mr-1"></i>명세서 발송됨</span>`
+                                : `<button onclick="completeDelivery('${order.id}', ${orderTotal})" class="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl shadow-2xs transition cursor-pointer shrink-0">
+                                     배송완료 & 무료문자
+                                   </button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copyMarketList() {
+            const aggMap = {};
+            todayOrders.forEach(order => {
+                Object.entries(order.items).forEach(([pid, qty]) => {
+                    if (qty > 0) aggMap[pid] = (aggMap[pid] || 0) + qty;
+                });
+            });
+
+            const lines = ['[프레시노트 새벽 사입 리스트]'];
+            Object.entries(aggMap).forEach(([pid, qty]) => {
+                const product = baseProducts.find(p => p.id === pid);
+                if (product) lines.push(`- ${product.name}: 총 ${qty}${product.unit}`);
+            });
+
+            const textArea = document.createElement('textarea');
+            textArea.value = lines.join('\n');
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+
+            showToast('새벽 시장 사입 메모가 클립보드에 복사되었습니다!');
+        }
+
+        function completeDelivery(orderId, orderTotal) {
+            const order = todayOrders.find(o => o.id === orderId);
+            if (!order || order.status === 'delivered') return;
+
+            order.status = 'delivered';
+            const store = stores.find(s => s.id === order.storeId);
+            if (store) {
+                if (store.payment !== '선입금') {
+                    store.unpaid += orderTotal;
+                }
+                const msg = `[납품완료] ${store.name} 오늘 납품액 ${formatWon(orderTotal)} 배송 완료되었습니다. (누적 미수금: ${formatWon(store.unpaid)}) 항상 감사합니다!`;
+                triggerGatewaySms(store.name, store.phone, '배송완료명세서', msg);
+                showToast(`${store.name} 배송완료 처리 및 무료 명세서 문자를 발송했습니다!`, 'sms');
+            }
+
+            updateDashboardStats();
+            renderOrdersTab();
+        }
+
+        // ==========================================
+        // 5. 탭 2: 거래처·단가·미수금 장부
+        // ==========================================
+        function renderStoresTab() {
+            const container = document.getElementById('stores-crm-list');
+            container.innerHTML = stores.map(store => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-bold text-base text-slate-900">${store.name}</h3>
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${store.tier === 'vip' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">
+                                        ${store.tier === 'vip' ? 'VIP 우대단가(-5%)' : '일반 도매단가'}
+                                    </span>
+                                </div>
+                                <div class="text-xs text-slate-500 mt-1">
+                                    <i class="fa-solid fa-phone text-[10px] mr-1"></i>${store.phone} · <span class="font-medium text-slate-700">${store.payment}</span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[11px] text-slate-400">미수금 잔액</div>
+                                <div class="text-base font-extrabold ${store.unpaid > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatWon(store.unpaid)}</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 p-2.5 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-600">
+                            <i class="fa-solid fa-key text-amber-500 mr-1.5"></i>${store.note || '등록된 배송 메모가 없습니다.'}
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 pt-2 border-t border-slate-100">
+                        <button onclick="sendUnpaidRemind('${store.id}')" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition cursor-pointer">
+                            <i class="fa-regular fa-paper-plane mr-1"></i>정산 안내문자
+                        </button>
+                        <button onclick="openSettleModal('${store.id}')" ${store.unpaid <= 0 ? 'disabled' : ''} class="flex-1 py-2 ${store.unpaid > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer' : 'bg-slate-50 text-slate-300 cursor-not-allowed'} text-xs font-bold rounded-xl transition">
+                            <i class="fa-solid fa-won-sign mr-1"></i>입금 확인
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function sendUnpaidRemind(storeId) {
+            const store = stores.find(s => s.id === storeId);
+            if (!store) return;
+            const msg = `[프레시노트 정산안내] ${store.name} 사장님, 현재 누적 미수금 잔액은 ${formatWon(store.unpaid)}입니다. 확인 부탁드립니다!`;
+            triggerGatewaySms(store.name, store.phone, '미수금정산안내', msg);
+            showToast(`${store.name}에 무료 정산 안내 문자를 발송했습니다!`, 'sms');
+        }
+
+        function openAddStoreModal() {
+            document.getElementById('add-store-modal').classList.remove('hidden');
+        }
+
+        function closeAddStoreModal() {
+            document.getElementById('add-store-modal').classList.add('hidden');
+        }
+
+        function saveNewStore() {
+            const name = document.getElementById('new-store-name').value.trim();
+            const phone = document.getElementById('new-store-phone').value.trim();
+            const payment = document.getElementById('new-store-payment').value;
+            const tier = document.getElementById('new-store-tier').value;
+            const note = document.getElementById('new-store-note').value.trim();
+
+            if (!name || !phone) {
+                showToast('거래처명과 연락처를 입력해주세요.');
+                return;
+            }
+
+            stores.push({
+                id: 's' + (Date.now()),
+                name,
+                phone,
+                payment,
+                tier,
+                unpaid: 0,
+                note
+            });
+
+            document.getElementById('new-store-name').value = '';
+            document.getElementById('new-store-phone').value = '';
+            document.getElementById('new-store-note').value = '';
+
+            closeAddStoreModal();
+            updateDashboardStats();
+            renderStoresTab();
+            showToast(`새 거래처 [${name}] 등록이 완료되었습니다!`);
+        }
+
+        function openSettleModal(storeId) {
+            const store = stores.find(s => s.id === storeId);
+            if (!store) return;
+            currentSettleStoreId = storeId;
+            document.getElementById('settle-store-title').textContent = `${store.name} 입금 처리`;
+            document.getElementById('settle-current-unpaid').textContent = formatWon(store.unpaid);
+            document.getElementById('settle-amount-input').value = store.unpaid;
+            document.getElementById('settle-modal').classList.remove('hidden');
+        }
+
+        function closeSettleModal() {
+            document.getElementById('settle-modal').classList.add('hidden');
+            currentSettleStoreId = null;
+        }
+
+        function confirmSettle() {
+            const store = stores.find(s => s.id === currentSettleStoreId);
+            const amount = parseInt(document.getElementById('settle-amount-input').value, 10) || 0;
+            if (!store || amount <= 0) {
+                showToast('올바른 입금액을 입력해주세요.');
+                return;
+            }
+            store.unpaid = Math.max(0, store.unpaid - amount);
+            closeSettleModal();
+            updateDashboardStats();
+            renderStoresTab();
+            showToast(`${store.name} ${formatWon(amount)} 입금 확인 처리되었습니다.`);
+        }
+
+        // ==========================================
+        // 6. 탭 3: 식당용 10초 무설치 모바일 주문서
+        // ==========================================
+        let clientCart = {};
+
+        function initClientOrderView() {
+            const select = document.getElementById('client-store-select');
+            select.innerHTML = stores.map(s => `<option value="${s.id}">${s.name} (${s.tier === 'vip' ? 'VIP단가' : '일반단가'})</option>`).join('');
+            clientCart = {};
+            renderClientOrderItems();
+        }
+
+        function renderClientOrderItems() {
+            const storeId = document.getElementById('client-store-select').value;
+            const store = stores.find(s => s.id === storeId) || stores[0];
+            const container = document.getElementById('client-order-items');
+
+            container.innerHTML = baseProducts.map(product => {
+                const price = getStoreProductPrice(store, product);
+                const qty = clientCart[product.id] || 0;
+                return `
+                    <div class="bg-white p-3 rounded-2xl border border-slate-200/80 flex items-center justify-between shadow-2xs">
+                        <div>
+                            <div class="font-bold text-xs sm:text-sm text-slate-900">${product.name}</div>
+                            <div class="text-xs text-brand-700 font-semibold mt-0.5">${formatWon(price)} / ${product.unit}</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="updateClientQty('${product.id}', -1)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer">-</button>
+                            <span class="w-6 text-center font-bold text-sm text-slate-900">${qty}</span>
+                            <button onclick="updateClientQty('${product.id}', 1)" class="w-8 h-8 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold flex items-center justify-center cursor-pointer">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateClientOrderTotal();
+        }
+
+        function updateClientQty(productId, delta) {
+            const next = (clientCart[productId] || 0) + delta;
+            clientCart[productId] = Math.max(0, next);
+            renderClientOrderItems();
+        }
+
+        function updateClientOrderTotal() {
+            const storeId = document.getElementById('client-store-select').value;
+            const store = stores.find(s => s.id === storeId) || stores[0];
+            let total = 0;
+            Object.entries(clientCart).forEach(([pid, qty]) => {
+                if (qty > 0) {
+                    const product = baseProducts.find(p => p.id === pid);
+                    if (product) total += getStoreProductPrice(store, product) * qty;
+                }
+            });
+            document.getElementById('client-order-total').textContent = formatWon(total);
+        }
+
+        function copyOrderLink() {
+            const storeId = document.getElementById('client-store-select').value;
+            const url = `https://freshnote.kr/order/${storeId}`;
+            const textArea = document.createElement('textarea');
+            textArea.value = url;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            showToast('식당 전용 주문서 링크가 복사되었습니다! 카톡에 붙여넣기 하세요.');
+        }
+
+        function submitClientOrder() {
+            const storeId = document.getElementById('client-store-select').value;
+            const store = stores.find(s => s.id === storeId);
+            const memo = document.getElementById('client-order-memo').value.trim();
+
+            const validItems = {};
+            let totalCount = 0;
+            Object.entries(clientCart).forEach(([pid, qty]) => {
+                if (qty > 0) {
+                    validItems[pid] = qty;
+                    totalCount += qty;
+                }
+            });
+
+            if (totalCount === 0) {
+                showToast('최소 1개 이상의 품목 수량을 선택해주세요.');
+                return;
+            }
+
+            const now = new Date();
+            const timeStr = `오후 ${now.getHours() > 12 ? now.getHours() - 12 : now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const existingOrder = todayOrders.find(o => o.storeId === storeId && o.status === 'pending');
+            if (existingOrder) {
+                Object.entries(validItems).forEach(([pid, qty]) => {
+                    existingOrder.items[pid] = (existingOrder.items[pid] || 0) + qty;
+                });
+                if (memo) existingOrder.memo = memo;
+                existingOrder.orderedAt = timeStr;
+            } else {
+                todayOrders.unshift({
+                    id: 'o' + Date.now(),
+                    storeId,
+                    items: validItems,
+                    memo,
+                    status: 'pending',
+                    orderedAt: timeStr
+                });
+            }
+
+            const msg = `[프레시노트] ${store.name} 내일 새벽 배송 주문(총 ${totalCount}개 품목)이 정상 접수되었습니다.`;
+            triggerGatewaySms(store.name, store.phone, '주문접수자동확인', msg);
+
+            clientCart = {};
+            document.getElementById('client-order-memo').value = '';
+            updateDashboardStats();
+            switchTab('orders');
+            showToast(`[${store.name}] 주문이 사입 집계표에 합산되었습니다!`, 'sms');
+        }
+
+        // ==========================================
+        // 7. 갤럭시 SMS 게이트웨이 로그 & 실전 API 연동
+        // ==========================================
+        let gatewayConfig = {
+            url: localStorage.getItem('fn_gw_url') || '',
+            token: localStorage.getItem('fn_gw_token') || ''
+        };
+
+        function loadGatewayConfigUI() {
+            const urlInput = document.getElementById('gw-server-url');
+            const tokenInput = document.getElementById('gw-api-token');
+            const badge = document.getElementById('gateway-mode-badge');
+
+            if (urlInput && tokenInput) {
+                urlInput.value = gatewayConfig.url;
+                tokenInput.value = gatewayConfig.token;
+            }
+            if (badge) {
+                if (gatewayConfig.url && gatewayConfig.token) {
+                    badge.textContent = '실제 기기 API 연동됨';
+                    badge.className = 'px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[11px] font-bold rounded-md';
+                } else {
+                    badge.textContent = '시뮬레이션 모드';
+                    badge.className = 'px-2 py-0.5 bg-slate-100 text-slate-600 text-[11px] font-bold rounded-md';
+                }
+            }
+        }
+
+        function saveGatewayConfig() {
+            const url = document.getElementById('gw-server-url').value.trim();
+            const token = document.getElementById('gw-api-token').value.trim();
+
+            if (!url || !token) {
+                showToast('Server URL과 인증 토큰을 모두 입력해주세요.');
+                return;
+            }
+
+            gatewayConfig = { url, token };
+            localStorage.setItem('fn_gw_url', url);
+            localStorage.setItem('fn_gw_token', token);
+            loadGatewayConfigUI();
+            showToast('갤럭시 SMS 게이트웨이 연동 정보가 저장되었습니다!');
+        }
+
+        function clearGatewayConfig() {
+            gatewayConfig = { url: '', token: '' };
+            localStorage.removeItem('fn_gw_url');
+            localStorage.removeItem('fn_gw_token');
+            loadGatewayConfigUI();
+            showToast('게이트웨이 설정이 초기화되었습니다. (시뮬레이션 모드 전환)');
+        }
+
+        function testGatewayConnection() {
+            const testPhone = document.getElementById('gw-test-phone').value.trim();
+            if (!testPhone) {
+                showToast('테스트 문자를 받을 휴대폰 번호를 입력해주세요.');
+                return;
+            }
+            triggerGatewaySms(
+                '테스트수신처',
+                testPhone,
+                '게이트웨이연동테스트',
+                '[프레시노트] 사장님 갤럭시 스마트폰 게이트웨이 무료 문자 연동이 정상 작동합니다!'
+            );
+        }
+
+        async function triggerGatewaySms(storeName, phone, type, msg) {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const cleanPhone = phone.replace(/[^0-9]/g, '');
+
+            let statusLabel = '0원 발송성공 (시뮬레이션)';
+
+            // 실제 Traccar SMS Gateway API 설정이 되어 있는 경우 실제 HTTP POST 요청 실행
+            if (gatewayConfig.url && gatewayConfig.token) {
+                try {
+                    const response = await fetch(gatewayConfig.url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': gatewayConfig.token
+                        },
+                        body: JSON.stringify({
+                            to: cleanPhone,
+                            message: msg
+                        })
+                    });
+
+                    if (response.ok) {
+                        statusLabel = '0원 실제폰 발송완료';
+                        showToast(`[실제 발송 성공] ${storeName}(${phone})님께 갤럭시 폰으로 문자를 보냈습니다!`, 'sms');
+                    } else {
+                        statusLabel = `발송오류 (${response.status})`;
+                        showToast(`게이트웨이 응답 오류(${response.status}): 토큰과 URL을 확인해주세요.`);
+                    }
+                } catch (error) {
+                    // 브라우저 CORS 정책이나 로컬 네트워크 접근 제한 시 안내
+                    statusLabel = '전송요청됨 (CORS/네트워크 확인)';
+                    showToast('API 요청을 보냈습니다. 브라우저 CORS 차단 시 백엔드 프록시를 통해 연동하세요.');
+                    console.error('SMS Gateway Fetch Error:', error);
+                }
+            }
+            
+            smsLogs.unshift({ time: timeStr, storeName, phone, type, msg, statusLabel });
+            smsTotalCount += 1;
+            gatewayTodaySent += 1;
+            
+            updateDashboardStats();
+            renderSmsLogs();
+        }
+
+        function renderSmsLogs() {
+            const container = document.getElementById('sms-logs-list');
+            container.innerHTML = smsLogs.map(log => `
+                <div class="p-4 flex items-start justify-between gap-3 hover:bg-slate-50/80">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded">${log.statusLabel || '0원 발송성공'}</span>
+                            <span class="font-bold text-xs text-slate-900">${log.storeName}</span>
+                            <span class="text-[11px] text-slate-400">(${log.phone})</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${log.msg}</p>
+                    </div>
+                    <span class="text-[11px] text-slate-400 shrink-0">${log.time}</span>
+                </div>
+            `).join('');
+        }
+
+        function sendBulkRemindNow() {
+            const orderedStoreIds = new Set(todayOrders.map(o => o.storeId));
+            const unorderedStores = stores.filter(s => !orderedStoreIds.has(s.id));
+
+            if (unorderedStores.length === 0) {
+                showToast('모든 거래처가 이미 오늘 주문을 완료했습니다!');
+                return;
+            }
+
+            unorderedStores.forEach(store => {
+                const msg = `[프레시노트] ${store.name} 사장님! 내일 새벽 배송 발주 마감 1시간 전입니다. 앱 설치 없이 링크로 편하게 주문해주세요 👉 freshnote.kr/o/${store.id}`;
+                triggerGatewaySms(store.name, store.phone, '발주마감리마인드', msg);
+            });
+
+            showToast(`미발주 거래처 ${unorderedStores.length}곳에 갤럭시 폰으로 무료 리마인드 문자를 보냈습니다!`, 'sms');
+        }
+
+        // 초기 앱 실행
+        window.onload = function () {
+            loadGatewayConfigUI();
+            updateDashboardStats();
+            renderOrdersTab();
+            renderStoresTab();
+            renderSmsLogs();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "프레시노트 (FreshNote)",
+  "description": "1인 식자재 사장님 전용 CRM, 새벽 사입 발주 집계, 거래처 미수금 장부 및 갤럭시 무료 문자 게이트웨이",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
